@@ -82,11 +82,9 @@
 </head>
 <body class="app-shell bg-slate-950 text-slate-100 font-sans min-h-screen pb-24 lg:pb-8 selection:bg-amber-500 selection:text-slate-950">
 
-  <!-- Susunan HP: order-1 Imbasan/Kamera di atas sekali, order-2 Header, order-3 Statistik, order-4 Warden.
-       Susunan Laptop (lg:): Header di atas, Statistik di tengah, Main (Imbasan kiri + Warden kanan) di bawah. -->
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-6 flex flex-col gap-3 sm:gap-6">
 
-    <!-- HEADER KOMPAK & BERWIBAWA (Di bawah Imbasan pada HP, di atas pada Laptop) -->
+    <!-- HEADER KOMPAK & BERWIBAWA -->
     <header class="order-2 lg:order-none premium-card-gold rounded-2xl sm:rounded-3xl p-3.5 sm:p-6">
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div class="flex items-center gap-3 sm:gap-4">
@@ -157,7 +155,6 @@
         </div>
       </div>
 
-      <!-- JALUR KELEBIHAN RINGKAS (Laptop sahaja supaya HP kekal ringkas) -->
       <div class="hidden sm:flex mt-4 pt-3 border-t border-slate-800/70 items-center gap-2 overflow-x-auto no-scrollbar text-[11px]">
         <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-semibold shrink-0">🛡️ Data Awan Selamat</span>
         <span class="px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20 font-semibold shrink-0">⏱️ Rekod Pantas</span>
@@ -166,7 +163,7 @@
       </div>
     </header>
 
-    <!-- STATISTIK UTAMA (order-3 pada HP, di atas Main pada Laptop) -->
+    <!-- STATISTIK UTAMA -->
     <section id="seksyen-statistik" class="order-3 lg:order-none grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
       <div class="premium-card p-3 sm:p-4 rounded-2xl flex items-center gap-2.5 sm:gap-3">
         <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center text-base sm:text-lg shrink-0">👥</div>
@@ -198,10 +195,10 @@
       </div>
     </section>
 
-    <!-- SUSUN ATUR UTAMA (contents pada HP supaya Imbasan = order-1 dan Warden = order-4; grid pada Laptop dikekalkan) -->
+    <!-- SUSUN ATUR UTAMA -->
     <main class="contents lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
 
-      <!-- ZONA 1: PENGIMBAS UTAMA (order-1 pada HP supaya terus nampak kamera tanpa scroll) -->
+      <!-- ZONA 1: PENGIMBAS UTAMA -->
       <section id="seksyen-imbasan" class="order-1 lg:order-none lg:col-span-7 premium-card-gold rounded-2xl sm:rounded-3xl overflow-hidden">
         <div class="p-3 sm:p-5 bg-slate-900/90 border-b border-slate-800 space-y-2.5 sm:space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -229,11 +226,24 @@
         <div class="p-3 sm:p-5 space-y-3 sm:space-y-4">
           <div id="notifikasi-badge" class="hidden text-center py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm shadow-lg transition-all"></div>
 
-          <div id="kad-imbasan-terakhir" class="hidden p-3 sm:p-3.5 bg-slate-900/95 rounded-2xl border border-emerald-500/30 flex items-center justify-between gap-3">
-            <div class="min-w-0 space-y-0.5">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Imbasan Terakhir Direkod</p>
-              <p id="terakhir-nama-id" class="font-black text-white text-xs sm:text-sm truncate">-</p>
-              <p id="terakhir-butiran" class="text-[11px] text-slate-300 truncate">-</p>
+          <!-- KAD IMBASAN TERAKHIR DENGAN GAMBAR PELAJAR -->
+          <div id="kad-imbasan-terakhir" class="hidden p-3 sm:p-3.5 bg-slate-900/95 rounded-2xl border border-emerald-500/35 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-14 h-16 sm:w-16 sm:h-20 rounded-xl overflow-hidden bg-slate-800 border-2 border-amber-400/60 shrink-0 flex items-center justify-center shadow-md">
+                <img
+                  id="terakhir-gambar"
+                  src=""
+                  alt="Gambar Pelajar"
+                  class="w-full h-full object-cover hidden"
+                  onerror="this.classList.add('hidden'); document.getElementById('terakhir-gambar-fallback').classList.remove('hidden');"
+                >
+                <span id="terakhir-gambar-fallback" class="text-xl sm:text-2xl text-slate-400">🎓</span>
+              </div>
+              <div class="min-w-0 space-y-0.5">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Imbasan Terakhir Direkod</p>
+                <p id="terakhir-nama-id" class="font-black text-white text-xs sm:text-sm truncate">-</p>
+                <p id="terakhir-butiran" class="text-[11px] text-slate-300 truncate">-</p>
+              </div>
             </div>
             <span id="terakhir-masa" class="text-xs font-mono font-bold bg-slate-950 px-2.5 py-1.5 rounded-xl text-amber-300 border border-slate-800 shrink-0">-</span>
           </div>
@@ -343,7 +353,7 @@
         </div>
       </section>
 
-      <!-- ZONA 2: PEMANTAUAN WARDEN & RINGKASAN (order-4 pada HP supaya di bawah sekali, kanan pada Laptop) -->
+      <!-- ZONA 2: PEMANTAUAN WARDEN & RINGKASAN -->
       <aside id="seksyen-warden" class="order-4 lg:order-none lg:col-span-5 space-y-4">
         <div class="premium-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl space-y-3">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -651,7 +661,7 @@
     let idImbasanTerakhir = "";
     let masaImbasanTerakhir = 0;
 
-    const urlAPI = "https://script.google.com/macros/s/AKfycbwHjyw9Wmlprdvsxj8GwOUyDzpEH2l2S08zPReVt_xkIQz7uSH_rMRx9M_7fROk-TZ89A/exec";
+    const urlAPI = "https://script.google.com/macros/s/AKfycbzQA-NQKIGIWSOjWhifd0aZTUIf_GfQFFbV4K7wPMn8LuoXBOUSaLXhSGYwuMc6XNVfVg/exec";
 
     function tatalKeSeksyen(id) {
       const el = document.getElementById(id);
@@ -749,12 +759,28 @@
       const namaIdEl = document.getElementById('terakhir-nama-id');
       const butiranEl = document.getElementById('terakhir-butiran');
       const masaEl = document.getElementById('terakhir-masa');
+      const imgEl = document.getElementById('terakhir-gambar');
+      const fallbackEl = document.getElementById('terakhir-gambar-fallback');
       if (!kad) return;
 
       const sekarang = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       namaIdEl.innerText = `[${idBersih}] ${data.nama || 'Pelajar'}`;
       butiranEl.innerText = `${statusSemasaArah} • Dorm: ${data.dorm || '-'}${kesalahan ? ' • ⚠️ ' + kesalahan : ''}`;
       masaEl.innerText = sekarang;
+
+      if (imgEl && fallbackEl) {
+        const urlGambar = (data.gambar || "").trim();
+        if (urlGambar) {
+          fallbackEl.classList.add('hidden');
+          imgEl.classList.remove('hidden');
+          imgEl.src = urlGambar;
+        } else {
+          imgEl.src = "";
+          imgEl.classList.add('hidden');
+          fallbackEl.classList.remove('hidden');
+        }
+      }
+
       kad.classList.remove('hidden');
     }
 
@@ -878,6 +904,7 @@
         const data = await resp.json();
         if (data.status === "SUCCESS") {
           if (data.info && data.info.includes("Ignored")) {
+            kemaskiniKadImbasanTerakhir(data, idBersih, senaraiKesalahan);
             paparNotifikasi(`ID ${idBersih}: Imbasan terlalu kerap (Cooldown)`, 'AMARAN');
           } else {
             paparNotifikasi(`✅ [${statusSemasaArah}] ${data.nama || idBersih} (${data.dorm || '-'})`, 'BERJAYA');
@@ -1125,10 +1152,17 @@
             sejarahHTML = `<p class="text-center text-slate-500 py-4">Tiada sebarang rekod pergerakan dijumpai.</p>`;
           }
 
+          const gambarHtml = p.gambar
+            ? `<img src="${p.gambar}" alt="${p.nama}" class="w-16 h-20 rounded-xl object-cover border-2 border-amber-400/60 shrink-0 bg-slate-800" onerror="this.style.display='none'">`
+            : `<div class="w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`;
+
           wadah.innerHTML = `
-            <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 space-y-1.5">
-              <p class="text-sm font-black text-white"><span class="text-amber-400">[${p.id}]</span> ${p.nama}</p>
-              <p class="text-slate-300">Tingkatan/Kelas: <span class="font-bold text-white">${p.tingkatan} / ${p.kelas || '-'}</span> | Dorm: <span class="font-bold text-amber-300">${p.dorm || '-'}</span></p>
+            <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-3.5">
+              ${gambarHtml}
+              <div class="space-y-1.5 min-w-0">
+                <p class="text-sm font-black text-white truncate"><span class="text-amber-400">[${p.id}]</span> ${p.nama}</p>
+                <p class="text-slate-300">Tingkatan/Kelas: <span class="font-bold text-white">${p.tingkatan} / ${p.kelas || '-'}</span> | Dorm: <span class="font-bold text-amber-300">${p.dorm || '-'}</span></p>
+              </div>
             </div>
             <div class="space-y-2">
               <p class="font-bold text-slate-200 uppercase tracking-wider">Sejarah Log Pergerakan:</p>
