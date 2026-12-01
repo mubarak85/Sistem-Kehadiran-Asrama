@@ -93,10 +93,11 @@
               <img
                 id="logo-sekolah-img"
                 src="https://lh3.googleusercontent.com/d/1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn=s400"
+                data-fallbacks='["https://drive.google.com/thumbnail?id=1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn&sz=w400","https://drive.google.com/uc?export=view&id=1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn"]'
                 alt="Logo SMKA Tok Bachok"
                 referrerpolicy="no-referrer"
                 class="w-full h-full object-contain"
-                onerror="this.classList.add('hidden'); document.getElementById('logo-sekolah-fallback').classList.remove('hidden');"
+                onerror="kendalikanRalatGambar(this, 'logo-sekolah-fallback')"
               >
               <span id="logo-sekolah-fallback" class="hidden text-xs font-black text-amber-400 tracking-wider">SMKATB</span>
             </div>
@@ -237,14 +238,15 @@
           <!-- KAD IMBASAN TERAKHIR DENGAN GAMBAR PELAJAR -->
           <div id="kad-imbasan-terakhir" class="hidden p-3 sm:p-3.5 bg-slate-900/95 rounded-2xl border border-emerald-500/35 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-14 h-16 sm:w-16 sm:h-20 rounded-xl overflow-hidden bg-slate-800 border-2 border-amber-400/60 shrink-0 flex items-center justify-center shadow-md">
+              <div class="w-14 h-16 sm:w-16 sm:h-20 rounded-xl overflow-hidden bg-slate-800 border-2 border-amber-400/60 shrink-0 flex items-center justify-center shadow-md relative">
                 <img
                   id="terakhir-gambar"
                   src=""
+                  data-fallbacks="[]"
                   alt="Gambar Pelajar"
                   referrerpolicy="no-referrer"
                   class="w-full h-full object-cover hidden"
-                  onerror="this.classList.add('hidden'); document.getElementById('terakhir-gambar-fallback').classList.remove('hidden');"
+                  onerror="kendalikanRalatGambar(this, 'terakhir-gambar-fallback')"
                 >
                 <span id="terakhir-gambar-fallback" class="text-xl sm:text-2xl text-slate-400">🎓</span>
               </div>
@@ -674,56 +676,105 @@
 
     const urlAPI = "https://script.google.com/macros/s/AKfycbzQA-NQKIGIWSOjWhifd0aZTUIf_GfQFFbV4K7wPMn8LuoXBOUSaLXhSGYwuMc6XNVfVg/exec";
 
-    /**
-     * Menormalkan URL gambar (Google Drive, Base64 mentah, atau URL biasa)
-     * supaya gambar sentiasa boleh dipaparkan oleh pelayar.
-     */
-    function normalisasiUrlGambar(sumber) {
+    function ekstrakMedanGambar(obj) {
+      if (!obj || typeof obj !== 'object') return "";
+      const senaraiKey = ["gambar", "foto", "image", "urlGambar", "url_gambar", "avatar", "photo", "gambarPelajar"];
+      for (const k of senaraiKey) {
+        if (obj[k] && String(obj[k]).trim() !== "") {
+          return String(obj[k]).trim();
+        }
+      }
+      return "";
+    }
+
+    function ekstrakDriveId(sumber) {
       if (!sumber || typeof sumber !== 'string') return "";
+      const matchD = sumber.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const matchId = sumber.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const matchLh = sumber.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      if (matchD && matchD[1]) return matchD[1];
+      if (matchId && matchId[1]) return matchId[1];
+      if (matchLh && matchLh[1]) return matchLh[1];
+      return "";
+    }
+
+    function binaCalonUrlGambar(sumber) {
+      if (!sumber || typeof sumber !== 'string') return [];
       const trim = sumber.trim();
-      if (!trim) return "";
+      if (!trim) return [];
 
-      if (trim.startsWith("data:image/")) {
-        return trim;
-      }
+      if (trim.startsWith("data:image/")) return [trim];
+      if (/^\/9j\//.test(trim)) return ["data:image/jpeg;base64," + trim];
+      if (/^iVBORw0KGgo/.test(trim)) return ["data:image/png;base64," + trim];
 
-      // Jika base64 JPEG/PNG tanpa awalan data:image
-      if (/^\/9j\//.test(trim)) {
-        return "data:image/jpeg;base64," + trim;
-      }
-      if (/^iVBORw0KGgo/.test(trim)) {
-        return "data:image/png;base64," + trim;
-      }
-
-      // Ekstrak ID Google Drive jika ada
-      let driveId = "";
-      const matchD = trim.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      const matchId = trim.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (matchD && matchD[1]) driveId = matchD[1];
-      else if (matchId && matchId[1]) driveId = matchId[1];
-
+      const driveId = ekstrakDriveId(trim);
       if (driveId) {
-        return `https://lh3.googleusercontent.com/d/${driveId}=s400`;
+        return [
+          `https://lh3.googleusercontent.com/d/${driveId}=s400`,
+          `https://drive.google.com/thumbnail?id=${driveId}&sz=w400`,
+          `https://drive.google.com/uc?export=view&id=${driveId}`
+        ];
       }
 
-      return trim;
+      return [trim];
+    }
+
+    function tetapkanGambarDenganFallback(imgEl, fallbackEl, sumber) {
+      if (!imgEl || !fallbackEl) return;
+      const calon = binaCalonUrlGambar(sumber);
+      if (calon.length === 0) {
+        imgEl.removeAttribute('src');
+        imgEl.dataset.fallbacks = "[]";
+        imgEl.classList.add('hidden');
+        fallbackEl.classList.remove('hidden');
+        return;
+      }
+
+      const [utama, ...baki] = calon;
+      imgEl.dataset.fallbacks = JSON.stringify(baki);
+      imgEl.classList.remove('hidden');
+      fallbackEl.classList.add('hidden');
+      imgEl.src = utama;
+    }
+
+    function kendalikanRalatGambar(imgEl, fallbackId) {
+      const fallbackEl = fallbackId ? document.getElementById(fallbackId) : imgEl.nextElementSibling;
+      let baki = [];
+      try {
+        baki = JSON.parse(imgEl.dataset.fallbacks || "[]");
+      } catch (e) {
+        baki = [];
+      }
+
+      if (Array.isArray(baki) && baki.length > 0) {
+        const seterusnya = baki.shift();
+        imgEl.dataset.fallbacks = JSON.stringify(baki);
+        imgEl.src = seterusnya;
+        return;
+      }
+
+      imgEl.classList.add('hidden');
+      if (fallbackEl) fallbackEl.classList.remove('hidden');
     }
 
     function janaHtmlAvatar(sumber, nama, saizKelas = "w-10 h-12") {
-      const srcBersih = normalisasiUrlGambar(sumber);
+      const calon = binaCalonUrlGambar(sumber);
       const altTeks = (nama || "Pelajar").replace(/"/g, "&quot;");
-      if (!srcBersih) {
+      if (calon.length === 0) {
         return `<div class="${saizKelas} rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sm mx-auto shrink-0">🎓</div>`;
       }
+      const [utama, ...baki] = calon;
+      const bakiAttr = JSON.stringify(baki).replace(/"/g, "&quot;");
       return `
         <div class="${saizKelas} rounded-lg overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto shrink-0 relative">
           <img
-            src="${srcBersih}"
+            src="${utama}"
+            data-fallbacks="${bakiAttr}"
             alt="${altTeks}"
             referrerpolicy="no-referrer"
             loading="lazy"
             class="w-full h-full object-cover"
-            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+            onerror="kendalikanRalatGambar(this, null)"
           >
           <span class="hidden text-sm">🎓</span>
         </div>
@@ -835,19 +886,7 @@
       butiranEl.innerText = `${statusSemasaArah} • Dorm: ${data.dorm || '-'}${kesalahan ? ' • ⚠️ ' + kesalahan : ''}`;
       masaEl.innerText = sekarang;
 
-      if (imgEl && fallbackEl) {
-        const urlGambar = normalisasiUrlGambar(data.gambar || data.foto || data.image || "");
-        if (urlGambar) {
-          fallbackEl.classList.add('hidden');
-          imgEl.classList.remove('hidden');
-          imgEl.src = urlGambar;
-        } else {
-          imgEl.removeAttribute('src');
-          imgEl.classList.add('hidden');
-          fallbackEl.classList.remove('hidden');
-        }
-      }
-
+      tetapkanGambarDenganFallback(imgEl, fallbackEl, ekstrakMedanGambar(data));
       kad.classList.remove('hidden');
     }
 
@@ -1122,7 +1161,7 @@
       senarai.forEach((p, idx) => {
         let labelStatusBadge = (statusSemasaArah === 'MASUK') ? "BELUM MASUK" : "KELUAR / PULANG";
         let warnaBadge = (statusSemasaArah === 'MASUK') ? "text-rose-400" : "text-amber-400";
-        let fotoHtml = janaHtmlAvatar(p.gambar || p.foto || p.image || "", p.nama, "w-9 h-11");
+        let fotoHtml = janaHtmlAvatar(ekstrakMedanGambar(p), p.nama, "w-9 h-11");
 
         html += `<tr class="hover:bg-slate-900/40">
           <td class="p-2 border border-slate-800 text-center font-bold">${idx + 1}</td>
@@ -1160,7 +1199,7 @@
         let badgeStatus = p.statusMasuk === "MASUK"
           ? `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold text-[10px]">MASUK</span>`
           : `<span class="bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-bold text-[10px]">BELUM</span>`;
-        let fotoHtml = janaHtmlAvatar(p.gambar || p.foto || p.image || "", p.nama, "w-9 h-11");
+        let fotoHtml = janaHtmlAvatar(ekstrakMedanGambar(p), p.nama, "w-9 h-11");
 
         html += `<tr class="hover:bg-slate-900/50">
           <td class="p-2 border-b border-slate-800 text-center font-bold">${idx + 1}</td>
@@ -1223,9 +1262,9 @@
             sejarahHTML = `<p class="text-center text-slate-500 py-4">Tiada sebarang rekod pergerakan dijumpai.</p>`;
           }
 
-          const urlGambar = normalisasiUrlGambar(p.gambar || p.foto || p.image || "");
-          const gambarHtml = urlGambar
-            ? `<img src="${urlGambar}" alt="${p.nama}" referrerpolicy="no-referrer" class="w-16 h-20 rounded-xl object-cover border-2 border-amber-400/60 shrink-0 bg-slate-800" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"><div class="hidden w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`
+          const calon = binaCalonUrlGambar(ekstrakMedanGambar(p));
+          const gambarHtml = calon.length > 0
+            ? `<img src="${calon[0]}" data-fallbacks="${JSON.stringify(calon.slice(1)).replace(/"/g, "&quot;")}" alt="${(p.nama || "Pelajar").replace(/"/g, "&quot;")}" referrerpolicy="no-referrer" class="w-16 h-20 rounded-xl object-cover border-2 border-amber-400/60 shrink-0 bg-slate-800" onerror="kendalikanRalatGambar(this, null)"><div class="hidden w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`
             : `<div class="w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`;
 
           wadah.innerHTML = `
