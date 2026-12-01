@@ -93,7 +93,6 @@
               <img
                 id="logo-sekolah-img"
                 src="https://lh3.googleusercontent.com/d/1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn=s400"
-                data-fallbacks='["https://drive.google.com/thumbnail?id=1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn&sz=w400","https://drive.google.com/uc?export=view&id=1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn"]'
                 alt="Logo SMKA Tok Bachok"
                 referrerpolicy="no-referrer"
                 class="w-full h-full object-contain"
@@ -241,8 +240,6 @@
               <div class="w-14 h-16 sm:w-16 sm:h-20 rounded-xl overflow-hidden bg-slate-800 border-2 border-amber-400/60 shrink-0 flex items-center justify-center shadow-md relative">
                 <img
                   id="terakhir-gambar"
-                  src=""
-                  data-fallbacks="[]"
                   alt="Gambar Pelajar"
                   referrerpolicy="no-referrer"
                   class="w-full h-full object-cover hidden"
@@ -674,6 +671,9 @@
     let idImbasanTerakhir = "";
     let masaImbasanTerakhir = 0;
 
+    const simpananFallbackGambar = new Map();
+    let kaunterIdGambar = 0;
+
     const urlAPI = "https://script.google.com/macros/s/AKfycbzQA-NQKIGIWSOjWhifd0aZTUIf_GfQFFbV4K7wPMn8LuoXBOUSaLXhSGYwuMc6XNVfVg/exec";
 
     function ekstrakMedanGambar(obj) {
@@ -685,6 +685,20 @@
         }
       }
       return "";
+    }
+
+    function bersihkanBase64(nilai) {
+      if (!nilai || typeof nilai !== 'string') return "";
+      const trim = nilai.trim();
+      if (trim.startsWith("data:image/")) {
+        const idx = trim.indexOf(",");
+        if (idx !== -1) {
+          const prefix = trim.slice(0, idx + 1);
+          const payload = trim.slice(idx + 1).replace(/\s+/g, "");
+          return prefix + payload;
+        }
+      }
+      return trim.replace(/\s+/g, "");
     }
 
     function ekstrakDriveId(sumber) {
@@ -703,9 +717,17 @@
       const trim = sumber.trim();
       if (!trim) return [];
 
-      if (trim.startsWith("data:image/")) return [trim];
-      if (/^\/9j\//.test(trim)) return ["data:image/jpeg;base64," + trim];
-      if (/^iVBORw0KGgo/.test(trim)) return ["data:image/png;base64," + trim];
+      if (trim.startsWith("data:image/")) {
+        return [bersihkanBase64(trim)];
+      }
+
+      const b64Bersih = bersihkanBase64(trim);
+      if (/^\/9j\//.test(b64Bersih)) {
+        return ["data:image/jpeg;base64," + b64Bersih];
+      }
+      if (/^iVBORw0KGgo/.test(b64Bersih)) {
+        return ["data:image/png;base64," + b64Bersih];
+      }
 
       const driveId = ekstrakDriveId(trim);
       if (driveId) {
@@ -721,17 +743,20 @@
 
     function tetapkanGambarDenganFallback(imgEl, fallbackEl, sumber) {
       if (!imgEl || !fallbackEl) return;
+      const keyUnik = imgEl.dataset.imgKey || ("img_" + (++kaunterIdGambar));
+      imgEl.dataset.imgKey = keyUnik;
+
       const calon = binaCalonUrlGambar(sumber);
       if (calon.length === 0) {
+        simpananFallbackGambar.delete(keyUnik);
         imgEl.removeAttribute('src');
-        imgEl.dataset.fallbacks = "[]";
         imgEl.classList.add('hidden');
         fallbackEl.classList.remove('hidden');
         return;
       }
 
       const [utama, ...baki] = calon;
-      imgEl.dataset.fallbacks = JSON.stringify(baki);
+      simpananFallbackGambar.set(keyUnik, baki);
       imgEl.classList.remove('hidden');
       fallbackEl.classList.add('hidden');
       imgEl.src = utama;
@@ -739,20 +764,17 @@
 
     function kendalikanRalatGambar(imgEl, fallbackId) {
       const fallbackEl = fallbackId ? document.getElementById(fallbackId) : imgEl.nextElementSibling;
-      let baki = [];
-      try {
-        baki = JSON.parse(imgEl.dataset.fallbacks || "[]");
-      } catch (e) {
-        baki = [];
-      }
+      const keyUnik = imgEl.dataset.imgKey;
+      const baki = keyUnik ? (simpananFallbackGambar.get(keyUnik) || []) : [];
 
       if (Array.isArray(baki) && baki.length > 0) {
         const seterusnya = baki.shift();
-        imgEl.dataset.fallbacks = JSON.stringify(baki);
+        simpananFallbackGambar.set(keyUnik, baki);
         imgEl.src = seterusnya;
         return;
       }
 
+      if (keyUnik) simpananFallbackGambar.delete(keyUnik);
       imgEl.classList.add('hidden');
       if (fallbackEl) fallbackEl.classList.remove('hidden');
     }
@@ -763,13 +785,16 @@
       if (calon.length === 0) {
         return `<div class="${saizKelas} rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sm mx-auto shrink-0">🎓</div>`;
       }
+
+      const keyUnik = "avatar_" + (++kaunterIdGambar);
       const [utama, ...baki] = calon;
-      const bakiAttr = JSON.stringify(baki).replace(/"/g, "&quot;");
+      simpananFallbackGambar.set(keyUnik, baki);
+
       return `
         <div class="${saizKelas} rounded-lg overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto shrink-0 relative">
           <img
             src="${utama}"
-            data-fallbacks="${bakiAttr}"
+            data-img-key="${keyUnik}"
             alt="${altTeks}"
             referrerpolicy="no-referrer"
             loading="lazy"
@@ -1263,9 +1288,24 @@
           }
 
           const calon = binaCalonUrlGambar(ekstrakMedanGambar(p));
-          const gambarHtml = calon.length > 0
-            ? `<img src="${calon[0]}" data-fallbacks="${JSON.stringify(calon.slice(1)).replace(/"/g, "&quot;")}" alt="${(p.nama || "Pelajar").replace(/"/g, "&quot;")}" referrerpolicy="no-referrer" class="w-16 h-20 rounded-xl object-cover border-2 border-amber-400/60 shrink-0 bg-slate-800" onerror="kendalikanRalatGambar(this, null)"><div class="hidden w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`
-            : `<div class="w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`;
+          let gambarHtml = `<div class="w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`;
+
+          if (calon.length > 0) {
+            const keyUnik = "profil_" + (++kaunterIdGambar);
+            simpananFallbackGambar.set(keyUnik, calon.slice(1));
+            gambarHtml = `
+              <div class="w-16 h-20 rounded-xl overflow-hidden bg-slate-800 border-2 border-amber-400/60 flex items-center justify-center shrink-0 relative">
+                <img
+                  src="${calon[0]}"
+                  data-img-key="${keyUnik}"
+                  alt="${(p.nama || "Pelajar").replace(/"/g, "&quot;")}"
+                  referrerpolicy="no-referrer"
+                  class="w-full h-full object-cover"
+                  onerror="kendalikanRalatGambar(this, null)"
+                >
+                <span class="hidden text-2xl">🎓</span>
+              </div>`;
+          }
 
           wadah.innerHTML = `
             <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-3.5">
