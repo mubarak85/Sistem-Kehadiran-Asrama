@@ -89,8 +89,16 @@
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div class="flex items-center gap-3 sm:gap-4">
           <div class="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 p-0.5 shadow-lg shrink-0">
-            <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center p-1.5">
-              <img src="https://lh3.googleusercontent.com/d/1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn=s400" alt="Logo SMKA Tok Bachok" class="w-full h-full object-contain">
+            <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center p-1.5 relative">
+              <img
+                id="logo-sekolah-img"
+                src="https://lh3.googleusercontent.com/d/1prVsaI1eZg47A1CG2IIw3wnvYWqXsuPn=s400"
+                alt="Logo SMKA Tok Bachok"
+                referrerpolicy="no-referrer"
+                class="w-full h-full object-contain"
+                onerror="this.classList.add('hidden'); document.getElementById('logo-sekolah-fallback').classList.remove('hidden');"
+              >
+              <span id="logo-sekolah-fallback" class="hidden text-xs font-black text-amber-400 tracking-wider">SMKATB</span>
             </div>
           </div>
           <div class="min-w-0">
@@ -234,6 +242,7 @@
                   id="terakhir-gambar"
                   src=""
                   alt="Gambar Pelajar"
+                  referrerpolicy="no-referrer"
                   class="w-full h-full object-cover hidden"
                   onerror="this.classList.add('hidden'); document.getElementById('terakhir-gambar-fallback').classList.remove('hidden');"
                 >
@@ -521,6 +530,7 @@
           <thead class="bg-slate-900 text-slate-300 uppercase font-bold sticky top-0">
             <tr>
               <th class="p-2.5 border-b border-slate-700 w-10 text-center">Bil</th>
+              <th class="p-2.5 border-b border-slate-700 w-14 text-center">Foto</th>
               <th class="p-2.5 border-b border-slate-700">ID / Nama Pelajar</th>
               <th class="p-2.5 border-b border-slate-700 text-center">Ting.</th>
               <th class="p-2.5 border-b border-slate-700 text-center">Dorm</th>
@@ -598,6 +608,7 @@
             <thead class="bg-slate-900 text-slate-300 uppercase font-bold sticky top-0">
               <tr>
                 <th class="p-2.5 border border-slate-700 w-10 text-center">Bil</th>
+                <th class="p-2.5 border border-slate-700 w-14 text-center">Foto</th>
                 <th class="p-2.5 border border-slate-700">Nama Pelajar</th>
                 <th class="p-2.5 text-center border border-slate-700">Ting.</th>
                 <th class="p-2.5 text-center border border-slate-700">Dorm</th>
@@ -662,6 +673,62 @@
     let masaImbasanTerakhir = 0;
 
     const urlAPI = "https://script.google.com/macros/s/AKfycbzQA-NQKIGIWSOjWhifd0aZTUIf_GfQFFbV4K7wPMn8LuoXBOUSaLXhSGYwuMc6XNVfVg/exec";
+
+    /**
+     * Menormalkan URL gambar (Google Drive, Base64 mentah, atau URL biasa)
+     * supaya gambar sentiasa boleh dipaparkan oleh pelayar.
+     */
+    function normalisasiUrlGambar(sumber) {
+      if (!sumber || typeof sumber !== 'string') return "";
+      const trim = sumber.trim();
+      if (!trim) return "";
+
+      if (trim.startsWith("data:image/")) {
+        return trim;
+      }
+
+      // Jika base64 JPEG/PNG tanpa awalan data:image
+      if (/^\/9j\//.test(trim)) {
+        return "data:image/jpeg;base64," + trim;
+      }
+      if (/^iVBORw0KGgo/.test(trim)) {
+        return "data:image/png;base64," + trim;
+      }
+
+      // Ekstrak ID Google Drive jika ada
+      let driveId = "";
+      const matchD = trim.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const matchId = trim.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (matchD && matchD[1]) driveId = matchD[1];
+      else if (matchId && matchId[1]) driveId = matchId[1];
+
+      if (driveId) {
+        return `https://lh3.googleusercontent.com/d/${driveId}=s400`;
+      }
+
+      return trim;
+    }
+
+    function janaHtmlAvatar(sumber, nama, saizKelas = "w-10 h-12") {
+      const srcBersih = normalisasiUrlGambar(sumber);
+      const altTeks = (nama || "Pelajar").replace(/"/g, "&quot;");
+      if (!srcBersih) {
+        return `<div class="${saizKelas} rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-sm mx-auto shrink-0">🎓</div>`;
+      }
+      return `
+        <div class="${saizKelas} rounded-lg overflow-hidden bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto shrink-0 relative">
+          <img
+            src="${srcBersih}"
+            alt="${altTeks}"
+            referrerpolicy="no-referrer"
+            loading="lazy"
+            class="w-full h-full object-cover"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          >
+          <span class="hidden text-sm">🎓</span>
+        </div>
+      `;
+    }
 
     function tatalKeSeksyen(id) {
       const el = document.getElementById(id);
@@ -769,13 +836,13 @@
       masaEl.innerText = sekarang;
 
       if (imgEl && fallbackEl) {
-        const urlGambar = (data.gambar || "").trim();
+        const urlGambar = normalisasiUrlGambar(data.gambar || data.foto || data.image || "");
         if (urlGambar) {
           fallbackEl.classList.add('hidden');
           imgEl.classList.remove('hidden');
           imgEl.src = urlGambar;
         } else {
-          imgEl.src = "";
+          imgEl.removeAttribute('src');
           imgEl.classList.add('hidden');
           fallbackEl.classList.remove('hidden');
         }
@@ -1055,16 +1122,18 @@
       senarai.forEach((p, idx) => {
         let labelStatusBadge = (statusSemasaArah === 'MASUK') ? "BELUM MASUK" : "KELUAR / PULANG";
         let warnaBadge = (statusSemasaArah === 'MASUK') ? "text-rose-400" : "text-amber-400";
+        let fotoHtml = janaHtmlAvatar(p.gambar || p.foto || p.image || "", p.nama, "w-9 h-11");
 
         html += `<tr class="hover:bg-slate-900/40">
-          <td class="p-2.5 border border-slate-800 text-center font-bold">${idx + 1}</td>
+          <td class="p-2 border border-slate-800 text-center font-bold">${idx + 1}</td>
+          <td class="p-2 border border-slate-800 text-center">${fotoHtml}</td>
           <td class="p-2.5 border border-slate-800 font-semibold text-white"><span class="font-mono text-amber-400">[${p.id}]</span> ${p.nama}</td>
           <td class="p-2.5 border border-slate-800 text-center">${p.tingkatan}</td>
           <td class="p-2.5 border border-slate-800 text-center">${p.dorm || '-'}</td>
           <td class="p-2.5 border border-slate-800 text-center ${warnaBadge} font-bold">${labelStatusBadge}</td>
         </tr>`;
       });
-      document.getElementById('laporan-jadual-belum-masuk').innerHTML = html || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Tiada rekod untuk paparan ini.</td></tr>`;
+      document.getElementById('laporan-jadual-belum-masuk').innerHTML = html || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Tiada rekod untuk paparan ini.</td></tr>`;
     }
 
     function tapisSenaraiBelumMasuk() {
@@ -1091,16 +1160,18 @@
         let badgeStatus = p.statusMasuk === "MASUK"
           ? `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold text-[10px]">MASUK</span>`
           : `<span class="bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-bold text-[10px]">BELUM</span>`;
+        let fotoHtml = janaHtmlAvatar(p.gambar || p.foto || p.image || "", p.nama, "w-9 h-11");
 
         html += `<tr class="hover:bg-slate-900/50">
-          <td class="p-2.5 border-b border-slate-800 text-center font-bold">${idx + 1}</td>
+          <td class="p-2 border-b border-slate-800 text-center font-bold">${idx + 1}</td>
+          <td class="p-2 border-b border-slate-800 text-center">${fotoHtml}</td>
           <td class="p-2.5 border-b border-slate-800"><span class="font-mono text-amber-400">[${p.id}]</span> <span class="text-white font-semibold">${p.nama}</span></td>
           <td class="p-2.5 border-b border-slate-800 text-center text-slate-300">${p.tingkatan}</td>
           <td class="p-2.5 border-b border-slate-800 text-center text-amber-300 font-semibold">${p.dorm || '-'}</td>
           <td class="p-2.5 border-b border-slate-800 text-center">${badgeStatus}</td>
         </tr>`;
       });
-      document.getElementById('modal-asrama-tbody').innerHTML = html || `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tiada rekod pelajar.</td></tr>`;
+      document.getElementById('modal-asrama-tbody').innerHTML = html || `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tiada rekod pelajar.</td></tr>`;
       document.getElementById('modal-asrama-kiraan').innerText = `Jumlah: ${senarai.length} pelajar`;
     }
 
@@ -1152,8 +1223,9 @@
             sejarahHTML = `<p class="text-center text-slate-500 py-4">Tiada sebarang rekod pergerakan dijumpai.</p>`;
           }
 
-          const gambarHtml = p.gambar
-            ? `<img src="${p.gambar}" alt="${p.nama}" class="w-16 h-20 rounded-xl object-cover border-2 border-amber-400/60 shrink-0 bg-slate-800" onerror="this.style.display='none'">`
+          const urlGambar = normalisasiUrlGambar(p.gambar || p.foto || p.image || "");
+          const gambarHtml = urlGambar
+            ? `<img src="${urlGambar}" alt="${p.nama}" referrerpolicy="no-referrer" class="w-16 h-20 rounded-xl object-cover border-2 border-amber-400/60 shrink-0 bg-slate-800" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"><div class="hidden w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`
             : `<div class="w-16 h-20 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl shrink-0">🎓</div>`;
 
           wadah.innerHTML = `
